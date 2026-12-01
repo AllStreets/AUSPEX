@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "npx -y serve -l 8800 -s .",
     "worker": "node worker/index.js",
+    "build": "node scripts/build.mjs",
     "test": "vitest run",
     "test:watch": "vitest"
   },

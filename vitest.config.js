@@ -1,2 +1,3 @@
 import { defineConfig } from 'vitest/config';
-export default defineConfig({ test: { environment: 'node' } });
+// An inline (empty) PostCSS config stops Vite searching parent directories for one.
+export default defineConfig({ css: { postcss: {} }, test: { environment: 'node' } });
