@@ -238,6 +238,7 @@ The heavy work runs **once per event in the worker**, not once per visitor — a
 git clone https://github.com/AllStreets/AUSPEX.git
 cd AUSPEX && npm install
 npm test                 # 134 passing — severity · normalize · filter · news · connect
+npm run build            # syntax-checks every script, verifies index.html's local files, writes dist/
 
 cd worker && npm install && cd ..
 npm run worker           # terminal 1 → worker on http://localhost:8801

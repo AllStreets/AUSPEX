@@ -1,6 +1,9 @@
 # dependencies
 node_modules/
 
+# build output
+/dist/
+
 # secrets — never commit. js/keys.js is now a SAFE, secret-free committed file
 # that reads window.AUSPEX_KEYS; the REAL keys live in js/keys.local.js (below).
 js/keys.local.js
