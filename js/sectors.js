@@ -84,12 +84,24 @@ function scIndexSpark(terms, n = 14) {
   if (placed >= 2) { for (let i = 1; i < n; i++) buckets[i] += buckets[i - 1]; return buckets; }
   return buckets.map((_, i) => placed * (i + 1) / n);
 }
-// Build a plausible spark series around a base (used for curated/estimate sparklines)
-function synthSpark(base, vol = 0.04, n = 16) {
-  const out = []; let v = base * (1 - vol * 2);
-  for (let i = 0; i < n; i++) { v += base * (Math.random() - 0.45) * vol; out.push(Math.max(0, v)); }
-  out[n - 1] = base;
-  return out;
+// No history feed is wired up for quotes, so there is no real series to draw.
+// This used to fabricate a random walk around the price; it now returns null so
+// sparklines and trend charts are simply not drawn rather than invented.
+// (Kept under its old name so every call site stays a one-line "no series".)
+function synthSpark() {
+  return null;
+}
+// Final guard before rendering: nothing synthetic may appear without an
+// estimate marker. Estimate KPIs never carry a sparkline; a trend chart needs a
+// real numeric series (else it is dropped); a trend built on a fallback is est.
+function scSanitizeData(data) {
+  const d = data || {};
+  const kpis = (d.kpis || []).map(k => (k && k.est && k.spark) ? { ...k, spark: null } : k);
+  const charts = { ...(d.charts || {}) };
+  const t = charts.trend;
+  const real = t && Array.isArray(t.series) && t.series.length >= 2 && t.series.every(Number.isFinite);
+  if (!real) delete charts.trend;
+  return { ...d, kpis, charts };
 }
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -868,6 +880,7 @@ async function loadSectorData(cfg) {
   try { data = await cfg.dataFns(); }
   catch (e) { data = { kpis: cfg.kpis.map(() => kpiVal('—', null, 'flat', null, true)), charts: {} }; }
   _scDataLoaded.add(cfg.id);
+  data = scSanitizeData(data);
 
   (data.kpis || []).forEach((k, i) => {
     const tile = document.getElementById(`kpi-${cfg.id}-${i}`);
