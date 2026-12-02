@@ -22,3 +22,26 @@ describe('deriveMapKeyRows', () => {
   it('flags unconfirmed when present', () => expect(rows.some(r=>r.special==='unconfirmed')).toBe(true));
   it('includes a city section when cities present', () => expect(rows.some(r=>r.section==='CITY LAYER')).toBe(true));
 });
+describe('deriveMapKeyRows as used by the browser key (unfiltered snapshot)', () => {
+  const snap = [
+    { type:'wildfire', icon:'fire', polarity:'peril', confidence:'unconfirmed' },
+    { type:'quake', polarity:'peril' },
+    { type:'vaccine', polarity:'breakthrough' },
+  ];
+  const cities = [{ icon_type:'port' }, { icon_type:'capital' }, { icon_type:'capital' }];
+  const rows = deriveMapKeyRows(snap, cities);
+  it('prefers icon over type and sorts perils', () =>
+    expect(rows.filter(r=>r.polarity==='peril').map(r=>r.icon)).toEqual(['fire','quake']));
+  it('puts breakthroughs in their own section', () => {
+    expect(rows.some(r=>r.section==='BREAKTHROUGHS')).toBe(true);
+    expect(rows.filter(r=>r.polarity==='breakthrough').map(r=>r.icon)).toEqual(['vaccine']);
+  });
+  it('flags unconfirmed and severe rows', () => {
+    expect(rows.some(r=>r.special==='unconfirmed')).toBe(true);
+    expect(rows.some(r=>r.special==='severe')).toBe(true);
+  });
+  it('orders city types by prevalence', () =>
+    expect(rows.filter(r=>r.cityType).map(r=>r.cityType)).toEqual(['capital','port']));
+  it('omits sections with nothing on the globe', () =>
+    expect(deriveMapKeyRows([], [])).toEqual([]));
+});
