@@ -22,6 +22,30 @@ describe('extractCoords', () => {
   it('returns null on empty input', () => {
     expect(extractCoords('')).toBeNull();
   });
+
+  it('does not match short keys inside longer words (us in Russia)', () => {
+    expect(extractCoords('Russia expands drills')).toEqual(COUNTRY_COORDS['russia']);
+  });
+
+  it('does not place text where "us" only appears inside a word', () => {
+    expect(extractCoords('Business news')).toBeNull();
+  });
+
+  it('does not match "eu" inside words like neutral', () => {
+    expect(extractCoords('A neutral stance on pleurisy')).toBeNull();
+  });
+
+  it('still matches a standalone short key', () => {
+    expect(extractCoords('EU leaders meet')).toEqual(COUNTRY_COORDS['eu']);
+  });
+
+  it('still matches a city key with punctuation', () => {
+    expect(extractCoords('talks in St. Petersburg')).toEqual(CITY_COORDS['st. petersburg']);
+  });
+
+  it('still matches multi-word keys', () => {
+    expect(extractCoords('Tankers stall in the Persian Gulf')).toEqual(COUNTRY_COORDS['persian gulf']);
+  });
 });
 
 describe('detectCat', () => {
