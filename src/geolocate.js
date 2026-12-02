@@ -64,12 +64,18 @@ export function extractCoords(text) {
   if (!text) return null;
   const lc = text.toLowerCase();
   for (const [city, coords] of Object.entries(CITY_COORDS)) {
-    if (lc.includes(city)) return coords;
+    if (hasWord(lc, city)) return coords;
   }
   for (const [country, coords] of Object.entries(COUNTRY_COORDS)) {
-    if (lc.includes(country)) return coords;
+    if (hasWord(lc, country)) return coords;
   }
   return null;
+}
+
+// Whole-word match, so short keys like 'us' or 'eu' don't hit inside other words.
+function hasWord(lc, key) {
+  const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp('\\b' + escaped + '\\b').test(lc);
 }
 
 // Category by keyword scoring — geo / military / finance / climate / tech.
