@@ -904,6 +904,10 @@ async function openConflictBrief(country) {
     document.getElementById('bm-body').innerHTML = `<p class="bm-error">BRIEF UNAVAILABLE — ${e.message === 'API_KEY_MISSING' ? 'ADD OPENAI KEY' : e.message}</p>`;
   }
 }
+// The tested key derivation lives in src/filter.js (an ES module); load it
+// lazily from this classic script and redraw the key once it arrives.
+let _filterMod = null;
+import('../src/filter.js').then(m => { _filterMod = m; if (_mapKeyOpen) buildMapKey(); }).catch(() => {});
 function toggleMapKey() {
   _mapKeyOpen = !_mapKeyOpen;
   if (_mapKeyOpen) buildMapKey();
@@ -983,50 +987,36 @@ function buildMapKey() {
   ];
   // AUSPEX live disaster events (derived from what is on the globe) — prepended above static rows
   const liveRows = [];
-  if (typeof SNAPSHOT_EVENTS !== 'undefined' && SNAPSHOT_EVENTS.length) {
-    const perils = SNAPSHOT_EVENTS.filter(e => e.polarity !== 'breakthrough');
-    const breaks = SNAPSHOT_EVENTS.filter(e => e.polarity === 'breakthrough');
-    // Legend color comes from the SAME resolver as the globe markers so the key
-    // always matches what's on the map. We color by TYPE (severity 0 here, so
-    // the high-severity red override doesn't fire) using a representative event.
-    const _legendColor = (group, t) => {
-      const rep = group.find(e => (e.icon || e.type) === t);
-      return (typeof auspexEventColor === 'function')
-        ? auspexEventColor(rep || { polarity: group === breaks ? 'breakthrough' : 'peril', icon: t })
-        : (group === breaks ? '#5AC8FA' : '#FF8C66');
-    };
-    if (perils.length) {
-      liveRows.push({ s: 'DISASTER EVENTS (LIVE)' });
-      [...new Set(perils.map(e => e.icon || e.type))].sort().forEach(t => {
-        liveRows.push({ icon: t, color: _legendColor(perils, t), lbl: t.charAt(0).toUpperCase() + t.slice(1) });
-      });
-      if (SNAPSHOT_EVENTS.some(e => e.confidence === 'unconfirmed')) liveRows.push({ dot: '#FF9F0A', lbl: 'Dashed ring — unconfirmed / preliminary' });
-      liveRows.push({ dot: '#FF4D5E', lbl: 'Red glyph / ring — genuinely severe peril' });
-    }
-    if (breaks.length) {
-      liveRows.push({ s: 'BREAKTHROUGHS (LIVE)' });
-      [...new Set(breaks.map(e => e.icon || e.type))].sort().forEach(t => {
-        liveRows.push({ icon: t, color: _legendColor(breaks, t), lbl: t.charAt(0).toUpperCase() + t.slice(1) });
-      });
-    }
-  }
-  // CITY ICONS (LIVE) — derived from the DISTINCT icon_type values actually
-  // present in CITY_DATA, each drawn with its real glyph (_CITY_ICONS) and
-  // colour (_CITY_COLORS). Human labels below; any unmapped type falls back to
-  // a capitalised raw type. This guarantees the legend == what's on the globe.
+  // The row list itself comes from the tested deriveMapKeyRows (src/filter.js);
+  // this block only decorates each derived row with colour and label.
+  // Until the module has loaded (or if it cannot load) only the static rows show.
+  const _events = (typeof SNAPSHOT_EVENTS !== 'undefined') ? SNAPSHOT_EVENTS : [];
+  const _cities = (typeof CITY_DATA !== 'undefined' && citiesVisible) ? CITY_DATA : [];
+  const _derived = _filterMod ? _filterMod.deriveMapKeyRows(_events, _cities) : [];
+  // Legend color comes from the SAME resolver as the globe markers so the key
+  // always matches what's on the map. We color by TYPE (severity 0 here, so
+  // the high-severity red override doesn't fire) using a representative event.
+  const _legendColor = (polarity, t) => {
+    const rep = _events.find(e => (e.polarity === 'breakthrough') === (polarity === 'breakthrough') && (e.icon || e.type) === t);
+    return (typeof auspexEventColor === 'function')
+      ? auspexEventColor(rep || { polarity, icon: t })
+      : (polarity === 'breakthrough' ? '#5AC8FA' : '#FF8C66');
+  };
+  // Human labels for city types; any unmapped type falls back to a capitalised raw type.
   const _CITY_LABELS = {
     capital:'Capital', financial:'Financial hub', tech:'Tech hub', tourism:'Tourism',
     port:'Port', energy:'Energy', megacity:'Megacity', city:'City',
   };
-  if (typeof CITY_DATA !== 'undefined' && CITY_DATA.length && citiesVisible) {
-    liveRows.push({ s: 'CITY ICONS (LIVE)' });
-    const _cityCols = (typeof _CITY_COLORS !== 'undefined') ? _CITY_COLORS : {};
-    const _typePop = {}; CITY_DATA.forEach(c => { _typePop[c.icon_type] = (_typePop[c.icon_type] || 0) + 1; });
-    // Order legend by prevalence so the dominant types lead.
-    Object.keys(_typePop).sort((a, b) => _typePop[b] - _typePop[a]).forEach(t =>
-      liveRows.push({ cityType: t, color: _cityCols[t] || '#8FA0E8',
-        lbl: _CITY_LABELS[t] || (t.charAt(0).toUpperCase() + t.slice(1)) }));
-  }
+  const _SECTION_TITLES = { 'DISASTER EVENTS':'DISASTER EVENTS (LIVE)', 'BREAKTHROUGHS':'BREAKTHROUGHS (LIVE)', 'CITY LAYER':'CITY ICONS (LIVE)' };
+  const _cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+  const _cityCols = (typeof _CITY_COLORS !== 'undefined') ? _CITY_COLORS : {};
+  _derived.forEach(r => {
+    if (r.section) liveRows.push({ s: _SECTION_TITLES[r.section] || r.section });
+    else if (r.icon) liveRows.push({ icon: r.icon, color: _legendColor(r.polarity, r.icon), lbl: _cap(r.icon) });
+    else if (r.special === 'unconfirmed') liveRows.push({ dot: '#FF9F0A', lbl: 'Dashed ring — unconfirmed / preliminary' });
+    else if (r.special === 'severe') liveRows.push({ dot: '#FF4D5E', lbl: 'Red glyph / ring — genuinely severe peril' });
+    else if (r.cityType) liveRows.push({ cityType: r.cityType, color: _cityCols[r.cityType] || '#8FA0E8', lbl: _CITY_LABELS[r.cityType] || _cap(r.cityType) });
+  });
   // Silence / blackout voids and broadcaster markers are overlay-gated; surface
   // them in the key only while their layer is live, so nothing in the key is
   // un-renderable at the moment it's shown.

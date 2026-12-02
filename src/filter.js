@@ -14,18 +14,33 @@ export function buildFilterPredicate(f = {}) {
 export function applyFilter(events, filterState) {
   return events.filter(buildFilterPredicate(filterState));
 }
-export function deriveMapKeyRows(events, cities = [], activeFilters = {}) {
+// Single source of truth for the live map key. The browser (js/analyst.js
+// buildMapKey) calls this with SNAPSHOT_EVENTS and CITY_DATA, so the key
+// cannot drift from what is on the globe.
+// Rows: { section }, { icon, polarity }, { special }, { cityType }.
+export function deriveMapKeyRows(events = [], cities = [], activeFilters = {}) {
   const rows = [];
   const visible = events.filter(buildFilterPredicate(activeFilters));
-  const seenSenses = new Set(visible.map(e => e.sense));
-  const seenTypes = [...new Set(visible.map(e => e.type))].sort();
-  const hasUnconfirmed = visible.some(e => e.confidence === 'unconfirmed');
-  if (seenSenses.has('disaster')) rows.push({ section: 'DISASTER EVENTS' });
-  seenTypes.forEach(t => rows.push({ icon: t, sense: 'disaster' }));
-  if (hasUnconfirmed) rows.push({ special: 'unconfirmed' });
+  const typeOf = (e) => e.icon || e.type;
+  const typesOf = (list) => [...new Set(list.map(typeOf))].filter(Boolean).sort();
+  const perils = visible.filter(e => e.polarity !== 'breakthrough');
+  const breaks = visible.filter(e => e.polarity === 'breakthrough');
+  if (perils.length) {
+    rows.push({ section: 'DISASTER EVENTS' });
+    typesOf(perils).forEach(t => rows.push({ icon: t, polarity: 'peril' }));
+    if (perils.some(e => e.confidence === 'unconfirmed')) rows.push({ special: 'unconfirmed' });
+    rows.push({ special: 'severe' });
+  }
+  if (breaks.length) {
+    rows.push({ section: 'BREAKTHROUGHS' });
+    typesOf(breaks).forEach(t => rows.push({ icon: t, polarity: 'breakthrough' }));
+  }
   if (cities.length) {
     rows.push({ section: 'CITY LAYER' });
-    [...new Set(cities.map(c => c.icon_type))].forEach(t => rows.push({ cityType: t }));
+    const pop = {};
+    cities.forEach(c => { pop[c.icon_type] = (pop[c.icon_type] || 0) + 1; });
+    // Most common types lead; ties keep first-seen order.
+    Object.keys(pop).sort((a, b) => pop[b] - pop[a]).forEach(t => rows.push({ cityType: t }));
   }
   return rows;
 }
