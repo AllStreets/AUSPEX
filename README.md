@@ -7,7 +7,7 @@
 <img alt="senses" src="https://img.shields.io/badge/senses-perils_%2B_breakthroughs-34D399?style=for-the-badge&labelColor=04070b"/>
 <img alt="sectors" src="https://img.shields.io/badge/sectors-8_industries-34D399?style=for-the-badge&labelColor=04070b"/>
 <img alt="relief tools" src="https://img.shields.io/badge/RELIEF_tools-10-34D399?style=for-the-badge&labelColor=04070b"/>
-<img alt="tests" src="https://img.shields.io/badge/tests-185_passing-A3E635?style=for-the-badge&labelColor=04070b"/>
+<img alt="tests" src="https://img.shields.io/badge/tests-154_passing-A3E635?style=for-the-badge&labelColor=04070b"/>
 <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-Apache--2.0-34D399?style=for-the-badge&labelColor=04070b"/></a>
 <br/>
 <img alt="globe" src="https://img.shields.io/badge/globe-three--globe_%2F_NASA_marble-6b7382?style=flat-square&labelColor=04070b"/>
@@ -237,7 +237,7 @@ The heavy work runs **once per event in the worker**, not once per visitor — a
 ```bash
 git clone https://github.com/AllStreets/AUSPEX.git
 cd AUSPEX && npm install
-npm test                 # 185 passing across 15 test files (vitest run)
+npm test                 # 154 passing across 13 test files (vitest run)
 npm run check            # syntax-checks every script, verifies index.html's local files, writes dist/ (not named build: Vercel would run it)
 
 cd worker && npm install && cd ..
