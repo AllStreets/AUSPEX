@@ -21,7 +21,7 @@ command panel opens a full board of 8 tools, AI-powered, pin-linked, and woven t
   data) and state uncertainty + sources. No invented numbers presented as fact — estimates labeled as estimates.
 - **No emojis.** Icons via SVG / existing icon system.
 
-## The 10 tools (8 original, plus 9 and 10)
+## The 8 tools
 
 1. **Situation Report** *(AI; mirrors analyst Synthesize Brief)*
    Input: current focus (pinned region/event/city) or a picked crisis. Builds context from NEWS filtered
@@ -68,18 +68,6 @@ command panel opens a full board of 8 tools, AI-powered, pin-linked, and woven t
    plus positive/progress NEWS (the broadened GDELT progress terms), curated into an uplifting feed —
    medical, science, space, social progress — each with its icon + brief + source. The deliberate
    counter-weight to a doom feed.
-
-9. **Health & Outbreak Watch** *(added after the first pass)*
-   Scores disease and health-emergency signals in news into a 1–4 phase (watch, concern, outbreak,
-   emergency) per affected area.
-
-10. **Civilian Protection** *(added after the first pass)*
-   Classifies news into protection concerns (casualties, attacks on hospitals/schools, siege, forced
-   displacement, detention, rights violations, GBV/child protection).
-
-Tools 9 and 10 were added after this spec's original 8-tool scope, so the board now has 10 tools,
-matching the README. The scoring for tools 3, 5, 6, 9 and 10 lives in `src/relief-signals.js`
-(tested in `tests/`); `js/relief.js` mirrors it inline because it loads as a classic script.
 
 ## Build sequence (each pass fully builds its tools — no stubs)
 - **Pass 1:** RELIEF shell (button, overlay, tool menu, context/pin, CSS) + tools 1–3 (Situation Report,

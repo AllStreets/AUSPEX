@@ -849,8 +849,6 @@ async function reliefResponseCouncil() {
 // Six sectors × {Severity, Coverage, Gap}. Scored from REAL signals:
 // keyword counts in relevant NEWS, severity of nearby SNAPSHOT_EVENTS,
 // and the focus region threat level. No randomness.
-// NOTE: scoring is mirrored (and unit-tested) in src/relief-signals.js —
-// scoreNeedsMatrix / classifyFamine / classifyAccess. Keep the two in step.
 const _RL_MX_SECTORS = [
   { id: 'food',       label: 'Food',        kw: ['food', 'famine', 'hunger', 'starv', 'crop', 'harvest', 'nutrition', 'malnutrition'] },
   { id: 'wash',       label: 'Water/WASH',  kw: ['water', 'wash', 'sanitation', 'cholera', 'hygiene', 'drought', 'well', 'sewage'] },
