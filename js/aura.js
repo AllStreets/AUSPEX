@@ -25,8 +25,6 @@ function _auraEventTime(ev) {
 }
 
 // Compute the world state from the global SNAPSHOT_EVENTS.
-// Classification mirrors classifyAura in src/aura-state.js (the tested source).
-// IF YOU EDIT THIS, EDIT src/aura-state.js TO MATCH (and re-run npm test).
 function computeAuraState() {
   const events = (typeof SNAPSHOT_EVENTS !== 'undefined' && Array.isArray(SNAPSHOT_EVENTS))
     ? SNAPSHOT_EVENTS : [];
