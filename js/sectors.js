@@ -282,9 +282,11 @@ function barRanking(rows, color) {
 //   • volume      — true count of sector-matched live signals (uncapped)
 //   • breaking    — count of those signals flagged breaking (s.brk)
 //   • urgency     — mean AI urgency (1-10) of the sector's signals, when scored
-// Each term is normalized ACROSS sectors (min-max) so the 0-100 composite is
-// relative and always varied. Falls back to volume-only normalization before
-// AI urgency exists — still fully live-derived, never a constant.
+// The weighting, min-max normalisation and 2..99 clamp live in the tested
+// src/sector-score.js (an ES module); load it from this classic script and
+// redraw the heatmaps once it arrives.
+let _scScoreMod = null;
+import('../src/sector-score.js').then(m => { _scScoreMod = m; scRefreshHeatmaps(); }).catch(() => {});
 function scSectorMetrics() {
   const news = (typeof NEWS !== 'undefined' ? NEWS : []) || [];
   const raw = SECTOR_CONFIG.map(c => {
@@ -306,27 +308,8 @@ function scSectorMetrics() {
     const name = (c.title || c.heatAbbr).split('&')[0].trim();
     return { id: c.id, abbr: c.heatAbbr, name, accent: c.accent, volume, breaking, urgency, urgencyN };
   });
-  // min-max normalizer across sectors → 0..1 (constant series → 0)
-  const norm = (vals) => {
-    const mn = Math.min(...vals), mx = Math.max(...vals), span = mx - mn;
-    return v => span > 0 ? (v - mn) / span : 0;
-  };
-  const nVol = norm(raw.map(r => r.volume));
-  const nBrk = norm(raw.map(r => r.breaking));
-  const anyUrg = raw.some(r => r.urgencyN > 0);
-  const nUrg = norm(raw.map(r => r.urgency));
-  raw.forEach(r => {
-    // weights: signal volume 50%, breaking-news weight 25%, AI urgency 25%
-    // (urgency weight re-distributed to volume until AI scoring lands)
-    const vw = anyUrg ? 0.50 : 0.70;
-    const bw = anyUrg ? 0.25 : 0.30;
-    const uw = anyUrg ? 0.25 : 0.00;
-    const composite = vw * nVol(r.volume) + bw * nBrk(r.breaking) + uw * nUrg(r.urgency);
-    // Clamp to 2..99 — never a flat 0 (reads as broken) and never 100 (reads as fake).
-    r.score = Math.max(2, Math.min(99, Math.round(composite * 100)));
-    r.live = !anyUrg ? 'derived' : 'live';
-  });
-  return raw;
+  // Until the scoring module arrives there is no score to show.
+  return _scScoreMod ? _scScoreMod.compositeScores(raw) : raw.map(r => ({ ...r, score: null }));
 }
 
 // Signals × sectors coverage — proper HTML tiles (Bloomberg-grade, matching the
@@ -336,10 +319,10 @@ function svgHeatmap() {
   const cols = scSectorMetrics();
   const tiles = cols.map((c) => {
     const gl = (0.05 + (c.score / 100) * 0.20).toFixed(2);
-    const bar = Math.max(4, Math.min(100, c.score)).toFixed(0);
+    const bar = c.score == null ? 0 : Math.max(4, Math.min(100, c.score)).toFixed(0);
     return `<div class="sc-heat-tile" style="--ac:${c.accent};--gl:${gl}">
       <div class="sc-heat-tlbl">${c.name}</div>
-      <div class="sc-heat-tval">${c.score}</div>
+      <div class="sc-heat-tval">${c.score ?? '—'}</div>
       <div class="sc-heat-tmeter"><span style="width:${bar}%"></span></div>
       <div class="sc-heat-tsub">${c.volume.toLocaleString()} signals</div>
     </div>`;
